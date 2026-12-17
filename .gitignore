@@ -11,3 +11,8 @@ coverage/
 !.env.example
 *.log
 .DS_Store
+.claude/settings.local.json
+.worktrees/
+.grok/config.toml
+.codex/config.toml
+.mcp.json

@@ -1,2 +1,4 @@
 pnpm-lock.yaml
 *.gen.ts
+.agents/skills/agent-browser/
+skills-lock.json
