@@ -2,7 +2,7 @@
 
 TendonAI is a mechanical design workspace for hardware teams. The goal is to help engineers test a requirement before investing in detailed CAD.
 
-> Design a rover that travels at least 5 metres in 10 seconds and climbs a 15° ramp without tipping over.
+> Design a four-wheel rover that travels at least 5 metres within 10 seconds, climbs a 15° ramp and reaches a platform without tipping over.
 
 In the proposed workflow, the engineer fixes the acceptance criteria first. Grok Build designs the assembly, a physics simulation measures its motion, and independent code decides whether it passes. If the rover tips, Grok gets the measurements and images for that attempt. It can revise the machine while the test stays fixed. [How the design loop would work](docs/GROK.md#planned-design-loop)
 
@@ -27,7 +27,7 @@ pnpm --filter @repo/web dev
 
 Open the local URL printed by Vite in a WebGL-capable browser. Choose **Iteration 01** below the viewport, press **Play**, then compare **02** and **03**. No API key or model account is required.
 
-[One-minute walkthrough](docs/DEMO.md) · [Architecture](ARCHITECTURE.md) · [Grok Build and the design panel](docs/GROK.md)
+[Product brief](PRODUCT.md) · [One-minute walkthrough](docs/DEMO.md) · [Architecture](ARCHITECTURE.md) · [Grok Build and the design panel](docs/GROK.md)
 
 ## Contributing
 

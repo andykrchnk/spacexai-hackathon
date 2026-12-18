@@ -1,14 +1,14 @@
 # Grok and TendonAI
 
-**Grok Build can work on the repository. The web demo runs locally without Grok Bot.**
+The [product brief](../PRODUCT.md) describes Grok Build as the intended design agent. Today you can use Grok Build as a coding client to review the repository. The browser demo runs locally without a model connection.
 
 ## Planned design loop
 
 The intended runtime separates designing a machine from judging it. For the [rover example](../README.md), the engineer should be able to open a failed attempt and see which requirement it missed.
 
 1. Save the distance, time, slope and stability criteria outside the editable design folder. Keep them unchanged across attempts.
-2. Give headless Grok Build access to read and edit design files, including joints and motors. The proposed tool set excludes shell, web search and MCP access.
-3. Build the generated CAD in a network-isolated container and run a headless motion simulation with Rapier. Evaluate the measurements against the saved criteria independently of Grok.
+2. Give headless Grok Build only Read, Write and Edit tools for design files, including joints and motors. The proposed tool set excludes shell, web search and MCP access.
+3. Build the generated CAD with Replicad and OpenCascade in a Docker container with networking disabled and run a headless motion simulation with Rapier. Evaluate the measurements against the saved criteria independently of Grok.
 4. Link each verdict to the exact assembly, measurements and recording. On failure, return the evidence to Grok for a revision, with up to three attempts in total.
 
 This checkout contains the browser preview. It has no server running that loop. A motion test alone also leaves material strength unresolved.

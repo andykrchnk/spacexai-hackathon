@@ -1,5 +1,7 @@
 # How TendonAI renders a revision
 
+This page describes the running browser preview. See the [product brief](PRODUCT.md) for the planned simulation and evaluation workflow.
+
 The [workspace](apps/web/src/pages/workspace/ui/Workspace.tsx) puts the assembly tree, 3D viewport, timeline and design panel around two local Zustand stores. One owns part visibility and selection. The other owns the active revision and playback clock.
 
 ## Follow a switch from 02 to 03
