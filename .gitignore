@@ -16,3 +16,4 @@ coverage/
 .grok/config.toml
 .codex/config.toml
 .mcp.json
+.tanstack/
