@@ -17,3 +17,14 @@ Ask separately before destructive actions, production changes, secret management
 ## Workspace
 
 `apps/*` holds apps and `packages/*` shared code. Run `pnpm setup:dev` per checkout, `pnpm run doctor` for diagnostics and `pnpm verify` before handoff. See [onboarding](README.md).
+
+## Web architecture
+
+Run `pnpm --filter @repo/web dev` with Node 24. For static hosting serve
+`apps/web/dist/client` and rewrite unmatched paths to `/index.html`.
+The included `_redirects` handles hosts supporting that format.
+
+- In `apps/web/src`, import downwards through app → pages → widgets → features → entities → shared. Keep file routes thin. Compose providers in app and create Query clients per router. Keep asynchronous server data in Query and interactive state in the owning Zustand slice.
+- Use `@/` for src. Import a slice through its `index.ts`, use relative imports inside it and avoid peer slice imports. Direct shared imports such as `@/shared/ui/button` are fine. Create segments only as needed.
+- Keep framework-independent domain contracts in `@repo/types`. Keep rendering, fixtures and browser types in web. The assembly and simulation stores own the local preview. The viewport accepts selection via `useAssembly.getState().select(id)` and camera commands via `focusCamera(id)`. Pass null to clear or reset.
+- Install Base UI components from apps/web with `npx shadcn@latest add @fluid/base/button`. Review diffs before overwriting. The registry hard-codes some targets, so `src/components` links to `shared/components` and its `ui` links to `shared/ui`. Keep symlinks enabled. Normalize generated imports to `@/shared/ui`. Keep theme overrides in `shared/theme.css`.
