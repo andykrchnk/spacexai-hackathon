@@ -1,6 +1,10 @@
 # Mechanical feasibility
 
-**The mechanical loop works locally. Live OpenAI generation remains unverified.** No API key was available. A separate model generated a design from the schema and construction instructions without seeing the reference assembly. A second model revised a deliberately weakened version using measured feedback.
+**Live OpenAI generation passed on attempt one.** With `gpt-6.2-sol`, the four-wheel traction rover crossed 5 m at 6.475 s and travelled 8.41 m in 10 s. It weighed 39.98 kg and used four motors rated at 60 W combined. A fresh simulation reproduced all 301 frames.
+
+The iteration took 16.39 s including 150 ms for CAD, simulation and recording. The SDK reported 2,311 tokens. This single run ended on success, so it did not test a second live model call.
+
+## Separate benchmarks and revision trial
 
 | Trial                                  | Travel at 10 s | First crossing | Median simulation |
 | -------------------------------------- | -------------: | -------------: | ----------------: |
@@ -12,9 +16,9 @@
 
 Five warm runs per design on Apple silicon with Node 26.13. Timing includes CAD, colliders, physics and frame capture, excluding WASM startup and rendering. Two reference runs produced identical frames. The ten-second powered reference ran about 73 times faster than real time.
 
-The first proposal already passed. For a separate diagnostic I reduced torque, keeping the course and geometry fixed. The second model used 3.09 turns, 0.12 m radius and 2.33 m travel to infer rolling with limited acceleration. Raising torque restored performance. This demonstrates one useful revision, not a measured autonomous success rate.
+A separate model generated a passing design without seeing the reference assembly. For a separate diagnostic I reduced torque, keeping the course and geometry fixed. The second model used 3.09 turns, 0.12 m radius and 2.33 m travel to infer rolling with limited acceleration. Raising torque restored performance. This demonstrates one useful revision, not a measured autonomous success rate.
 
-I replayed those two proposals through a local Chat Completions test endpoint. The SDK sent the failed measurement in request two and the loop stopped on success. Live request latency, provider acceptance and token usage were not measured. The UI reports total iteration time, simulation time and available token counts on each run.
+I replayed those two proposals through a local Chat Completions test endpoint. The SDK sent the failed measurement in request two and the loop stopped on success. This replay tested the feedback path independently of the live run.
 
 ## Evaluation limits
 
