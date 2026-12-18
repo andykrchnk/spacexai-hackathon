@@ -1,4 +1,27 @@
-# SpaceXAI hackathon
+# Axial
+
+**How much material can you remove from a gear pair while keeping the same reduction ratio?** Axial is a 3D workspace for comparing mechanical designs. Its first study puts a 16-tooth pinion and a 32-tooth gear on a single plate.
+
+Switch between three designs, inspect individual parts and play the same ten seconds of motion. The final pair has **23.66% less combined gear profile area** than the solid pair. All three keep the same tooth counts and 2:1 reduction. [Reproduce the measurement](docs/EXPERIMENTS.md) directly from the geometry the viewport uses.
+
+![Axial showing the blue drive pinion and steel driven gear with six and eight cutouts respectively](docs/reducer.png)
+
+## Run the demo
+
+From the checkout root with Git, Node 24 and pnpm 9.0.2 installed, run
+
+```bash
+pnpm setup:dev
+pnpm --filter @repo/web dev
+```
+
+Open the local URL printed by Vite in a WebGL-capable browser. Choose **Iteration 01** below the viewport, press **Play**, then compare **02** and **03**. No API key or model account is required.
+
+[One-minute walkthrough](docs/DEMO.md) · [Architecture](ARCHITECTURE.md) · [Grok Build and the design panel](docs/GROK.md)
+
+The goal is to let an engineer give an agent a design brief and inspect the evidence behind each revision. This prototype demonstrates the review step with three preset designs, scripted motion and a local chat response. Load testing and autonomous redesign remain future work.
+
+## Contributing
 
 Use Git, Node 24 (minimum 20.17), pnpm 9.0.2 and one coding agent. From the checkout root run
 
@@ -9,7 +32,7 @@ pnpm verify
 
 Setup installs dependencies and hooks, creates `.env` if missing and runs `pnpm run doctor`. Plain `pnpm doctor` runs pnpm’s built-in check. No app variables required yet.
 
-Once the owner publishes the default branch, ask your agent to implement an issue, for example **Implement SPA-14**. This includes push, draft PR and Linear updates. See [permissions](AGENTS.md).
+For tracked implementation work, ask your agent to implement an issue, for example **Implement SPA-14**. This includes push, draft PR and Linear updates. See [permissions](AGENTS.md).
 
 ## Personal setup
 
