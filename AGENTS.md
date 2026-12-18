@@ -18,6 +18,10 @@ Ask separately before destructive actions, production changes, secret management
 
 `apps/*` holds apps and `packages/*` shared code. Run `pnpm setup:dev` per checkout, `pnpm run doctor` for diagnostics and `pnpm verify` before handoff. See [onboarding](README.md).
 
+## Checking the TendonAI demo
+
+Follow the [walkthrough](docs/DEMO.md) for the UI and the [profile calculation](docs/EXPERIMENTS.md) for the numerical result. When changing gear geometry or iteration mapping, rerun the calculation and check the screenshots against the viewport. Keep preset playback separate from measured physics and distinguish [Grok Build tooling](docs/GROK.md) from runtime behavior.
+
 ## Web architecture
 
 Run `pnpm --filter @repo/web dev` with Node 24. For static hosting serve

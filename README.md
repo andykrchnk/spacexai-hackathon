@@ -1,4 +1,35 @@
-# SpaceXAI hackathon
+# TendonAI
+
+TendonAI is a mechanical design workspace for hardware teams. The goal is to help engineers test a requirement before investing in detailed CAD.
+
+> Design a four-wheel rover that travels at least 5 metres within 10 seconds, climbs a 15° ramp and reaches a platform without tipping over.
+
+In the proposed workflow, the engineer fixes the acceptance criteria first. Grok Build designs the assembly, a physics simulation measures its motion, and independent code decides whether it passes. If the rover tips, Grok gets the measurements and images for that attempt. It can revise the machine while the test stays fixed. [How the design loop would work](docs/GROK.md#planned-design-loop)
+
+## What you can try today
+
+This checkout demonstrates the design review step with a spur gear reducer. The browser tab still uses the former name, Axial. The three revisions are presets with scripted motion and a local chat response. The rover is an example requirement for the planned system.
+
+**How much of the gear profiles can we remove while keeping a 2:1 reduction?** The assembly pairs a 16-tooth pinion with a 32-tooth gear on a single plate.
+
+Switch between three designs, inspect individual parts and play the same ten seconds of motion. The final pair has **23.66% less combined gear profile area** than the solid pair. All three keep the same tooth counts and 2:1 reduction. [Reproduce the measurement](docs/EXPERIMENTS.md) directly from the geometry the viewport uses.
+
+![TendonAI showing the blue drive pinion and steel driven gear with six and eight cutouts respectively](docs/reducer.png)
+
+## Run the demo
+
+From the checkout root with Git, Node 24 and pnpm 9.0.2 installed, run
+
+```bash
+pnpm setup:dev
+pnpm --filter @repo/web dev
+```
+
+Open the local URL printed by Vite in a WebGL-capable browser. Choose **Iteration 01** below the viewport, press **Play**, then compare **02** and **03**. No API key or model account is required.
+
+[Product brief](PRODUCT.md) · [One-minute walkthrough](docs/DEMO.md) · [Architecture](ARCHITECTURE.md) · [Grok Build and the design panel](docs/GROK.md)
+
+## Contributing
 
 Use Git, Node 24 (minimum 20.17), pnpm 9.0.2 and one coding agent. From the checkout root run
 
@@ -9,7 +40,7 @@ pnpm verify
 
 Setup installs dependencies and hooks, creates `.env` if missing and runs `pnpm run doctor`. Plain `pnpm doctor` runs pnpm’s built-in check. No app variables required yet.
 
-Once the owner publishes the default branch, ask your agent to implement an issue, for example **Implement SPA-14**. This includes push, draft PR and Linear updates. See [permissions](AGENTS.md).
+For tracked implementation work, ask your agent to implement an issue, for example **Implement SPA-14**. This includes push, draft PR and Linear updates. See [permissions](AGENTS.md).
 
 ## Personal setup
 
