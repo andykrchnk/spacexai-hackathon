@@ -24,5 +24,6 @@ jobs:
               with:
                   node-version: 24
                   cache: pnpm
+            - uses: oven-sh/setup-bun@v2
             - run: pnpm install --frozen-lockfile
             - run: pnpm verify

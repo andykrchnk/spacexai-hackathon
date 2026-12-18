@@ -17,3 +17,4 @@ coverage/
 .codex/config.toml
 .mcp.json
 .tanstack/
+experiments/

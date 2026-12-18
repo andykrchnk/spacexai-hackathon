@@ -1,2 +1,8 @@
-export type Component = { id: string; name: string; material: string };
-export type Assembly = { name: string; groups: { name: string; components: Component[] }[] };
+export * from './common.ts';
+export * from './design.ts';
+export * from './environment.ts';
+export * from './evaluation.ts';
+export * from './events.ts';
+export * from './experiment.ts';
+export * from './geometry.ts';
+export * from './simulation.ts';

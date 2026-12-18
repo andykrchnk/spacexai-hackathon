@@ -1,6 +1,6 @@
 # SpaceXAI hackathon
 
-Use Git, Node 24 (minimum 20.17), pnpm 9.0.2 and one coding agent. From the checkout root run
+Use Git, Node 24, Bun 1.2.20 or newer, pnpm 9.0.2 and one coding agent. From the checkout root run
 
 ```bash
 pnpm setup:dev
