@@ -1,0 +1,78 @@
+{
+    "summary": "Both chassis and mass center advanced 2.325 m in 10 s. Peak speed reached only 0.308 m/s despite 98.6% ground contact and 0.36° tilt. The wheels made about 3.09 turns each, consistent with rolling 2.33 m at a 0.12 m radius. This suggests limited drive torque. Keep the stable geometry and −15 rad/s target, but increase each torque cap from 0.02 to 1.5 N·m. The four motors now total 90 W and could supply 50 N at the rims before losses, which should help the 20.14 kg rover accelerate toward its 1.8 m/s rolling speed.",
+    "design": {
+        "name": "Four-wheel flat track rover",
+        "main": "chassis",
+        "parts": [
+            {
+                "id": "chassis",
+                "material": "wood",
+                "position": { "x": 0, "y": 0.122, "z": 0 },
+                "rotation": { "x": 0, "y": 0, "z": 0 },
+                "geometry": { "kind": "box", "size": { "x": 0.84, "y": 0.055, "z": 0.44 } }
+            },
+            {
+                "id": "rearLeft",
+                "material": "rubber",
+                "position": { "x": -0.32, "y": 0.122, "z": -0.25 },
+                "rotation": { "x": 1.5707963267948966, "y": 0, "z": 0 },
+                "geometry": { "kind": "cylinder", "radius": 0.12, "height": 0.045 }
+            },
+            {
+                "id": "rearRight",
+                "material": "rubber",
+                "position": { "x": -0.32, "y": 0.122, "z": 0.25 },
+                "rotation": { "x": 1.5707963267948966, "y": 0, "z": 0 },
+                "geometry": { "kind": "cylinder", "radius": 0.12, "height": 0.045 }
+            },
+            {
+                "id": "frontLeft",
+                "material": "rubber",
+                "position": { "x": 0.32, "y": 0.122, "z": -0.25 },
+                "rotation": { "x": 1.5707963267948966, "y": 0, "z": 0 },
+                "geometry": { "kind": "cylinder", "radius": 0.12, "height": 0.045 }
+            },
+            {
+                "id": "frontRight",
+                "material": "rubber",
+                "position": { "x": 0.32, "y": 0.122, "z": 0.25 },
+                "rotation": { "x": 1.5707963267948966, "y": 0, "z": 0 },
+                "geometry": { "kind": "cylinder", "radius": 0.12, "height": 0.045 }
+            }
+        ],
+        "joints": [
+            {
+                "kind": "revolute",
+                "a": "chassis",
+                "b": "rearLeft",
+                "anchor": { "x": -0.32, "y": 0.122, "z": -0.25 },
+                "axis": { "x": 0, "y": 0, "z": 1 },
+                "motor": { "speed": -15, "torque": 1.5 }
+            },
+            {
+                "kind": "revolute",
+                "a": "chassis",
+                "b": "rearRight",
+                "anchor": { "x": -0.32, "y": 0.122, "z": 0.25 },
+                "axis": { "x": 0, "y": 0, "z": 1 },
+                "motor": { "speed": -15, "torque": 1.5 }
+            },
+            {
+                "kind": "revolute",
+                "a": "chassis",
+                "b": "frontLeft",
+                "anchor": { "x": 0.32, "y": 0.122, "z": -0.25 },
+                "axis": { "x": 0, "y": 0, "z": 1 },
+                "motor": { "speed": -15, "torque": 1.5 }
+            },
+            {
+                "kind": "revolute",
+                "a": "chassis",
+                "b": "frontRight",
+                "anchor": { "x": 0.32, "y": 0.122, "z": 0.25 },
+                "axis": { "x": 0, "y": 0, "z": 1 },
+                "motor": { "speed": -15, "torque": 1.5 }
+            }
+        ]
+    }
+}

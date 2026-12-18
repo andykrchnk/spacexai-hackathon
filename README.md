@@ -1,13 +1,19 @@
 # SpaceXAI hackathon
 
-Use Git, Node 24 (minimum 20.17), pnpm 9.0.2 and one coding agent. From the checkout root run
+## Motion Lab
+
+Run `pnpm install --frozen-lockfile` and `pnpm --filter @repo/lab dev` with Node 24. Open [the playground](http://127.0.0.1:15430). The manual experiments work offline after installation. For autonomous runs set `OPENAI_API_KEY` in the root `.env` and restart. See [lab instructions](apps/lab/README.md) and [measured results](apps/lab/FEASIBILITY.md).
+
+## Developer setup
+
+Use Git, Node 24 (lab minimum 22.18), pnpm 9.0.2 and one coding agent. From the checkout root run
 
 ```bash
 pnpm setup:dev
 pnpm verify
 ```
 
-Setup installs dependencies and hooks, creates `.env` if missing and runs `pnpm run doctor`. Plain `pnpm doctor` runs pnpm’s built-in check. No app variables required yet.
+Setup installs dependencies and hooks, creates `.env` if missing and runs `pnpm run doctor`. Plain `pnpm doctor` runs pnpm’s built-in check.
 
 Once the owner publishes the default branch, ask your agent to implement an issue, for example **Implement SPA-14**. This includes push, draft PR and Linear updates. See [permissions](AGENTS.md).
 
