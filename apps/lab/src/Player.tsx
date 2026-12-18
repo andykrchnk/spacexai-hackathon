@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react';
 
+import { measures } from './challenge.ts';
 import { Scene } from './Scene.tsx';
 
 import type { Attempt } from './contract.ts';
 
 export function Player({ attempt }: { attempt: Attempt }) {
 
-    const { design, playback } = attempt;
+    const { design, playback, plan } = attempt;
 
-    const [wide, setWide] = useState(false);
+    const [wide, setWide] = useState(Boolean(plan?.payload || plan?.fixtures.length));
 
     const [time, setTime] = useState(0);
 
@@ -41,24 +42,26 @@ export function Player({ attempt }: { attempt: Attempt }) {
         return () => cancelAnimationFrame(id);
     }, [playing, duration]);
 
-    if (!design || !playback)
+    if (!design || !playback || !plan)
         return (
             <div className="failed">
-                <strong>Attempt failed</strong>
+                <strong>{!plan ? 'Could not plan this test' : 'Attempt failed'}</strong>
                 <p>{attempt.error}</p>
             </div>
         );
 
     const frame = Math.round(time * playback.fps);
 
-    const i = design.parts.findIndex((p) => p.id === design.main) * 7;
+    const rule = plan.rules[0];
 
-    const distance = playback.frames[frame][i] - playback.frames[0][i];
+    const [label, unit] = measures[rule.measure];
+
+    const line = plan.rules.some((r) => r.measure === 'travel' || (r.measure === 'dx' && r.subject === 'payload'));
 
     return (
         <>
             <div className="viewport">
-                <Scene design={design} playback={playback} frame={frame} wide={wide} />
+                <Scene plan={plan} design={design} playback={playback} frame={frame} wide={wide} />
                 <div className="hud">
                     <div>
                         <small>{attempt.run ? 'Run ' + attempt.run + ' / Attempt ' + attempt.iteration : attempt.model}</small>
@@ -69,14 +72,16 @@ export function Player({ attempt }: { attempt: Attempt }) {
                             Follow
                         </button>
                         <button aria-pressed={wide} onClick={() => setWide(true)}>
-                            Track
+                            Overview
                         </button>
                     </div>
                 </div>
                 <div className="readout">
-                    <b>{distance.toFixed(2)} m</b> <span> / 5 m</span>
+                    <b>
+                        {label} {playback.readings[frame].toFixed(2)} {unit}
+                    </b>
                 </div>
-                <span className="legend">{wide ? 'Blue start · Green finish' : 'Drag to orbit · Scroll to zoom'}</span>
+                <span className="legend">{wide && line ? 'Blue start · Green finish' : 'Drag to orbit · Scroll to zoom'}</span>
             </div>
             <div className="playbar">
                 <button

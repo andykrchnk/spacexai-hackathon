@@ -5,6 +5,8 @@ import { bestOf, feedback, experiment } from './agent.ts';
 import { stepFile } from './cad.ts';
 import { drop, rig } from './fixtures.ts';
 import { simulate } from './simulation.ts';
+import { criterion } from './scoring.ts';
+import { standard, type Rule, type Plan } from './src/challenge.ts';
 
 import type { Design, Attempt } from './src/contract.ts';
 
@@ -53,7 +55,7 @@ test('construction rejects invalid physical inputs', () => {
     const extra = rig();
 
     extra.joints.push(extra.joints[0]);
-    assert.throws(() => simulate(extra), /four drives/);
+    assert.throws(() => simulate(extra), /4 drives/);
 
     const power = rig();
 
@@ -92,7 +94,7 @@ test('feedback contains actual failures, excludes manual history, stops on pass'
     const invalid = rig();
 
     invalid.parts[0].position.y = -1;
-    await experiment('trial', 1, records, new AbortController().signal, async (_, previous) => {
+    await experiment('trial', 1, records, new AbortController().signal, standard, async (_, previous) => {
 
         const history = previous.map(feedback);
 
@@ -118,10 +120,10 @@ test('loop respects budget and cancellation', async () => {
 
     const generate = async () => ({ output: { summary: 'budget test', design: invalid }, tokens: 0 });
 
-    await experiment('budget', 1, records, stop.signal, generate);
+    await experiment('budget', 1, records, stop.signal, standard, generate);
     assert.equal(records.length, 10);
     assert.equal(bestOf(records), undefined);
-    await experiment('cancel', 2, records, stop.signal, async () => {
+    await experiment('cancel', 2, records, stop.signal, standard, async () => {
 
         stop.abort();
 
@@ -150,4 +152,126 @@ test('rejects crossed outlines and accepts an offset profile origin below the fl
         { x: 0.3, y: 0 },
     ];
     assert.throws(() => simulate(d), /Self-intersecting/);
+});
+
+test('criteria distinguish passing through, maintaining, averaging and finishing at a level', () => {
+
+    function run(mode: Rule['mode'], comparison: Rule['comparison'] = 'atLeast') {
+
+        const c = criterion({ ...standard.rules[0], measure: 'dy', subject: 'main', from: 1, until: 2, target: 2, mode, comparison });
+
+        c.sample(1, 99);
+        c.sample(120, 1);
+        c.sample(180, 3);
+        c.sample(240, 2);
+        c.sample(241, 99);
+
+        return c.result().check;
+    }
+
+    assert.deepEqual(run('reach'), { value: 3, passed: true, at: 1.5 });
+    assert.equal(run('maintain').passed, false);
+    assert.equal(run('maintain', 'atMost').value, 3);
+    assert.equal(run('average').value, 2);
+    assert.equal(run('end').passed, true);
+    assert.equal(run('end', 'below').passed, false);
+});
+
+test('same machine gets a different verdict under a shorter challenge and physical obstruction', () => {
+
+    const plan = { ...standard, duration: 3, rules: [{ ...standard.rules[0], target: 1, until: 3 }] };
+
+    const { metrics, playback } = simulate(rig(), plan);
+
+    assert.equal(metrics.passed, true);
+    assert.equal(playback.frames.length, 91);
+    assert.equal(playback.readings.length, 91);
+
+    const wall = { position: { x: 1, y: 0.3, z: 0 }, size: { x: 0.2, y: 0.6, z: 4 }, angle: 0 };
+
+    assert.equal(simulate(rig(), { ...plan, fixtures: [wall] }).metrics.passed, false);
+    assert.throws(() => simulate(rig(), { ...plan, maxMotors: 2 }), /2 drives/);
+    assert.throws(() => simulate(rig(), { ...plan, duration: 2 }), /window/);
+    assert.throws(() => simulate(rig(), { ...plan, rules: [{ ...plan.rules[0], measure: 'tilt' }] }), /specific body/);
+});
+
+test('requires a separate load to move, contact the design and satisfy every rule', () => {
+
+    const plan: Plan = {
+        ...standard,
+        duration: 6,
+        payload: { shape: { kind: 'box', size: { x: 0.3, y: 0.3, z: 0.3 } }, mass: 2, position: { x: 1.3, y: 0.15, z: 0 } },
+        rules: [
+            { ...standard.rules[0], measure: 'dx', subject: 'payload', until: 6, target: 1 },
+            { ...standard.rules[0], measure: 'tilt', subject: 'main', mode: 'maintain', until: 6, target: 12, comparison: 'below' },
+        ],
+    };
+
+    const { metrics, playback } = simulate(rig(), plan);
+
+    assert.equal(playback.frames[0].length, 42);
+    assert.equal(metrics.passed, true);
+    assert.ok(metrics.touchedLoad && metrics.checks[0].value >= 1);
+    assert.equal(simulate(rig(false), plan).metrics.passed, false);
+    assert.throws(() => simulate(rig(), { ...plan, payload: null }), /load/);
+    plan.rules[1].target = 0;
+    assert.equal(simulate(rig(), plan).metrics.passed, false);
+});
+
+test('mounted rotor scored by signed turns, independent of travel', () => {
+
+    const zero = { x: 0, y: 0, z: 0 };
+
+    const design: Design = {
+        name: 'Bench',
+        main: 'base',
+        parts: [
+            { id: 'base', geometry: { kind: 'box', size: { x: 0.5, y: 0.1, z: 0.5 } }, position: { ...zero, y: 0.05 }, rotation: zero, material: 'wood' },
+            { id: 'tool', geometry: { kind: 'cylinder', radius: 0.17, height: 0.05 }, position: { ...zero, y: 0.14 }, rotation: zero, material: 'wood' },
+        ],
+        joints: [{ kind: 'revolute', a: 'base', b: 'tool', anchor: { ...zero, y: 0.11 }, axis: { ...zero, y: 1 }, motor: { speed: 8, torque: 3 } }],
+    };
+
+    const plan: Plan = { ...standard, duration: 4, mountBase: true, maxMotors: 1, rules: [{ ...standard.rules[0], subject: 'tool', measure: 'turnsY', target: 3, until: 4 }] };
+
+    const { metrics } = simulate(design, plan);
+
+    assert.ok(metrics.passed && Math.abs(metrics.displacement) < 0.001);
+    assert.throws(() => simulate(rig(), { ...plan, maxMotors: 4 }), /bolted support/);
+});
+
+test('zero friction, suspended loads and contradictory criteria cannot yield a free pass', () => {
+
+    const d = rig();
+
+    for (const part of d.parts.slice(1)) part.material = 'foam';
+    assert.equal(simulate(d, { ...standard, friction: 0 }).metrics.passed, false);
+
+    const suspended: Plan = {
+        ...standard,
+        payload: { mass: 1, shape: { kind: 'sphere', radius: 0.1 }, position: { x: 0, y: 1, z: 0 } },
+        rules: [{ ...standard.rules[0], measure: 'speed', target: 2, subject: 'payload', until: 1 }],
+    };
+
+    assert.throws(() => simulate(rig(false), suspended), /supported/);
+
+    const early = criterion(suspended.rules[0]);
+
+    early.sample(2, 5, false);
+    early.sample(55, 0.2, true);
+    assert.equal(early.result().check.passed, false);
+
+    const r = standard.rules[0];
+
+    assert.throws(
+        () =>
+            simulate(d, {
+                ...standard,
+                rules: [
+                    { ...r, subject: 'machine', measure: 'dx', mode: 'maintain', comparison: 'atMost', target: 1 },
+                    { ...r, measure: 'dx', target: 2 },
+                ],
+            }),
+        /Conflicting/,
+    );
 });

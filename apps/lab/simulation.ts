@@ -2,7 +2,10 @@ import R from '@dimforge/rapier3d-compat';
 import { Euler, Quaternion, Vector3 } from 'three';
 
 import { build } from './cad.ts';
-import { limits, materials, designSchema, type Design, type Vector, type Metrics, type Playback } from './src/contract.ts';
+import { environment } from './environment.ts';
+import { criterion, motion, trackBody } from './scoring.ts';
+import { limits, standard, validatePlan, type Plan } from './src/challenge.ts';
+import { materials, designSchema, type Design, type Vector, type Metrics, type Playback } from './src/contract.ts';
 
 const vec = (v: Vector) => new Vector3(v.x, v.y, v.z);
 
@@ -18,14 +21,14 @@ function check(valid: boolean, reason: string) {
     if (!valid) throw new Violation(reason);
 }
 
-function assemble(world: R.World, design: Design) {
+function assemble(world: R.World, design: Design, plan: Plan) {
 
     const drives = design.joints.flatMap((j) => (j.kind === 'revolute' && j.motor ? [j.motor] : []));
 
     const powerRating = drives.reduce((sum, m) => sum + Math.abs(m.speed) * m.torque, 0);
 
-    check(drives.length <= limits.motors, 'At most four drives');
-    check(powerRating <= limits.power, 'Power rating exceeds 120 W');
+    check(drives.length <= plan.maxMotors, 'At most ' + plan.maxMotors + ' drives');
+    check(powerRating <= plan.maxPower, 'Power rating exceeds ' + plan.maxPower + ' W');
 
     const parts = design.parts.map((part) => {
 
@@ -62,7 +65,7 @@ function assemble(world: R.World, design: Design) {
 
     const mass = parts.reduce((s, p) => s + p.b.mass(), 0);
 
-    check(mass <= limits.mass, 'Mass ' + mass.toFixed(2) + ' kg exceeds 60 kg');
+    check(mass <= plan.maxMass + 0.00001, 'Mass ' + mass.toFixed(2) + ' kg exceeds ' + plan.maxMass + ' kg');
 
     for (const [i, part] of parts.entries()) {
 
@@ -145,45 +148,88 @@ function assemble(world: R.World, design: Design) {
         }
     }
 
+    if (plan.mountBase) {
+
+        const base = byId.get('base');
+
+        if (!base) throw new Violation('Name the bolted support base');
+
+        const fixed = world.createRigidBody(
+            R.RigidBodyDesc.fixed()
+                .setTranslation(...vec(base.b.translation()).toArray())
+                .setRotation(base.b.rotation()),
+        );
+
+        world.createImpulseJoint(R.JointData.fixed(new Vector3(), new Quaternion(), new Vector3(), new Quaternion()), fixed, base.b, true);
+    }
+
     return { parts, main, motors, powerRating, mass, anchors };
 }
 
-export function simulate(input: Design) {
+export function simulate(input: Design, test: Plan = standard) {
 
     const started = performance.now();
 
     const design = designSchema.parse(input);
 
-    const world = new R.World({ x: 0, y: -9.81, z: 0 });
+    const plan = validatePlan(test);
+
+    const world = new R.World({ x: 0, y: -plan.gravity, z: 0 });
 
     try {
 
         world.timestep = dt;
         world.numSolverIterations = 12;
 
-        const floor = world.createCollider(R.ColliderDesc.cuboid(200, 0.1, 200).setTranslation(0, -0.1, 0).setFriction(1));
+        const { terrain, load } = environment(world, plan);
 
-        const { parts, main, motors, powerRating, mass, anchors } = assemble(world, design);
+        const { parts, main, motors, powerRating, mass, anchors } = assemble(world, design, plan);
 
-        for (const p of parts) check((floor.contactCollider(p.collider, 0)?.distance ?? 0) >= -0.0001, p.id + ' penetrates ground');
+        const bodies = load ? [...parts, load] : parts;
 
-        const center = () => parts.reduce((s, p) => s + p.b.mass() * p.b.worldCom().x, 0) / mass;
+        for (const p of parts) {
+
+            for (const surface of terrain) check((surface.contactCollider(p.collider, 0)?.distance ?? 0) >= -0.0001, p.id + ' penetrates terrain');
+
+            if (load) check((load.collider.contactCollider(p.collider, 0)?.distance ?? 0) >= -0.0001, p.id + ' intersects payload');
+        }
+
+        if (plan.mountBase) {
+
+            const base = parts.find((p) => p.id === 'base');
+
+            check(!!base && terrain.some((t) => (t.contactCollider(base.collider, 0.001)?.distance ?? Infinity) <= 0.001), 'Bolted base must touch terrain');
+        }
+
+        const tool = parts.find((p) => p.id === 'tool');
+
+        check(tool !== undefined || !plan.rules.some((r) => r.subject === 'tool'), 'Name the output part tool');
+
+        const mainReading = trackBody(main.b);
+
+        const toolReading = tool && trackBody(tool.b);
+
+        const payloadReading = load && trackBody(load.b);
+
+        const criteria = plan.rules.map(criterion);
+
+        const center = () => parts.reduce((v, p) => v.addScaledVector(p.b.worldCom(), p.b.mass() / mass), new Vector3());
 
         const initialCenter = center();
 
-        const initialEnergy = parts.reduce((sum, p) => sum + p.b.mass() * 9.81 * p.b.worldCom().y, 0);
+        const initialEnergy = bodies.reduce((sum, p) => sum + p.b.mass() * plan.gravity * p.b.worldCom().y, 0);
 
         const start = main.b.translation().x;
 
         const initialUp = up.clone().applyQuaternion(rotation(main.b));
 
-        const playback: Playback = { meshes: parts.map((p) => p.mesh), fps: limits.fps, frames: [] };
+        const playback: Playback = { meshes: parts.map((p) => p.mesh), fps: limits.fps, frames: [], readings: [] };
 
         const contacts = new Set<string>();
 
         const motorTurns = motors.map(() => 0);
 
-        const total = limits.seconds * limits.steps;
+        const total = plan.duration * limits.steps;
 
         let bestDistance = 0,
             displacement = 0,
@@ -193,9 +239,16 @@ export function simulate(input: Design) {
             averageVelocity = 0,
             tiltDegrees = 0;
 
-        let crossedAt: number | null = null;
+        let firstContact: number | null = null;
+
+        let primary = 0;
 
         for (let i = 0; i <= total; i++) {
+
+            let grounded = false,
+                loadContact = false;
+
+            const velocity = new Vector3();
 
             if (i > 0) {
 
@@ -219,15 +272,15 @@ export function simulate(input: Design) {
                     motorTurns[k] += (Math.abs(speed) * dt) / (2 * Math.PI);
                 }
 
-                let grounded = false;
-
                 let energy = 0;
 
-                for (const { b, id, collider } of parts) {
+                for (const body of bodies) {
+
+                    const { b, id, collider } = body;
 
                     const speed = vec(b.linvel()).length();
 
-                    energy += b.mass() * (9.81 * b.worldCom().y + speed ** 2 / 2);
+                    energy += b.mass() * (plan.gravity * b.worldCom().y + speed ** 2 / 2);
 
                     check(speed < 40 && vec(b.angvel()).length() < 150, 'Unstable motion of ' + id + ' at step ' + i);
 
@@ -237,7 +290,12 @@ export function simulate(input: Design) {
                         averageVelocity += speed / total;
                     }
 
-                    const separation = floor.contactCollider(collider, 0.001)?.distance ?? Infinity;
+                    if (body === load) continue;
+                    velocity.addScaledVector(b.linvel(), b.mass() / mass);
+
+                    if (load && (load.collider.contactCollider(collider, 0.001)?.distance ?? Infinity) <= 0.001) loadContact = true;
+
+                    const separation = Math.min(...terrain.map((t) => t.contactCollider(collider, 0.001)?.distance ?? Infinity));
 
                     check(separation >= -0.02, id + ' penetrates floor during motion');
 
@@ -253,17 +311,45 @@ export function simulate(input: Design) {
 
                 if (grounded) ground++;
                 displacement = main.b.translation().x - start;
-                comDistance = center() - initialCenter;
+                comDistance = center().x - initialCenter.x;
                 bestDistance = Math.max(bestDistance, displacement);
                 tiltDegrees = Math.max(tiltDegrees, (initialUp.angleTo(up.clone().applyQuaternion(rotation(main.b))) * 180) / Math.PI);
+            }
 
-                if (crossedAt === null && displacement >= limits.target && comDistance >= limits.target && ground > 0) crossedAt = i * dt;
+            if (loadContact) firstContact ??= i * dt;
+
+            const mainValues = mainReading(i);
+
+            const subjects = {
+                main: mainValues,
+                tool: toolReading?.(i),
+                payload: payloadReading?.(i),
+                machine: {
+                    ...motion(center(), initialCenter, velocity.length()),
+                    travel: ground ? Math.min(displacement, comDistance) : 0,
+                    grounded: Number(grounded),
+                    payloadContact: Number(loadContact),
+                },
+            };
+
+            for (const [index, rule] of plan.rules.entries()) {
+
+                const subject = subjects[rule.subject];
+
+                const value: unknown = subject && Reflect.get(subject, rule.measure);
+
+                if (typeof value !== 'number' || !Number.isFinite(value)) throw new Violation('Unavailable measurement ' + rule.measure);
+
+                if (index === 0) primary = value;
+
+                if (i > 0) criteria[index].sample(i, value, rule.subject !== 'payload' || firstContact !== null);
             }
 
             if (i % (limits.steps / limits.fps) === 0) {
 
+                playback.readings.push(primary);
                 playback.frames.push(
-                    parts.flatMap(({ b }) => {
+                    bodies.flatMap(({ b }) => {
 
                         const { x, y, z } = b.translation();
 
@@ -275,7 +361,22 @@ export function simulate(input: Design) {
             }
         }
 
+        const outcomes = criteria.map((c) => c.result());
+
+        const checks = outcomes.map((o) => o.check);
+
+        const touchedLoad = firstContact !== null;
+
+        const passed = checks.every((c) => c.passed) && (!load || touchedLoad);
+
+        const score = (outcomes.reduce((sum, o) => sum + o.credit, 0) / outcomes.length) * (load && !touchedLoad ? 0 : 1);
+
+        const crossedAt = passed ? Math.max(firstContact ?? 0, ...checks.map((c) => c.at ?? 0)) : null;
+
         const metrics: Metrics = {
+            checks,
+            score,
+            touchedLoad,
             displacement,
             bestDistance,
             comDistance,
@@ -292,7 +393,7 @@ export function simulate(input: Design) {
             components: parts.length,
             mass,
             simulationMs: performance.now() - started,
-            passed: crossedAt !== null,
+            passed,
         };
 
         return { metrics, playback };

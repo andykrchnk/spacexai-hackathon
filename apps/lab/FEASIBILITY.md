@@ -20,7 +20,13 @@ A separate model generated a passing design without seeing the reference assembl
 
 I replayed those two proposals through a local Chat Completions test endpoint. The SDK sent the failed measurement in request two and the loop stopped on success. This replay tested the feedback path independently of the live run.
 
-## Evaluation limits
+## Live custom challenges
+
+With the same provider, a one-motor, bench-mounted turntable produced 4.824 positive revolutions about Y in four seconds against a three-turn target.
+
+A separate run had to push a 2 kg box forward 1 m within 6 s while keeping tilt below 12°. The first two designs moved the box 0.306 m and 0.034 m. The third achieved 1.098 m with 0.127° peak tilt. It reached 1 m at 4.392 s and passed the full-window tilt check at 6 s. The same plan and solver settings applied to all three attempts. These are individual runs, not a success rate.
+
+## Original benchmark limits
 
 - All bodies start at rest within a 2 × 1.5 × 2 m volume. Maximum mass is 60 kg. Four drives share 120 W of rated power, calculated as the sum of torque cap times absolute target speed. This is not electrical consumption. Motors are velocity servos with capped torque.
 - Both main origin and mass center must advance 5 m at the same tick after some ground contact. Contact uses 1 mm clearance. Peak tilt is relative to the starting local up axis. Joint drift, energy, overlap and speed checks screen obvious failures but do not prove physical realizability.

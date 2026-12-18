@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { planSchema } from './challenge.ts';
+
 export const materials = {
     foam: { density: 80, friction: 0.6, color: '#eeb843' },
     wood: { density: 550, friction: 0.6, color: '#cf8556' },
@@ -49,9 +51,10 @@ export type Vector = z.infer<typeof vector>;
 export type Playback = z.infer<typeof playbackSchema>;
 export type MeshData = Playback['meshes'][number];
 
-export const challenge = 'Design a mechanical machine capable of travelling at least five metres across a flat surface within ten seconds.';
-export const limits = { mass: 60, power: 120, motors: 4, seconds: 10, target: 5, steps: 120, fps: 30 };
 export const metricsSchema = z.strictObject({
+    checks: z.array(z.strictObject({ value: number, passed: z.boolean(), at: number.nullable() })),
+    score: number,
+    touchedLoad: z.boolean(),
     displacement: number,
     bestDistance: number,
     comDistance: number,
@@ -74,11 +77,14 @@ export type Metrics = z.infer<typeof metricsSchema>;
 
 const playbackSchema = z.strictObject({
     meshes: z.array(z.strictObject({ vertices: z.array(number), triangles: z.array(number), normals: z.array(number) })),
+    readings: z.array(number),
     frames: z.array(z.array(number)),
     fps: number,
 });
 
 export const recordSchema = z.strictObject({
+    objective: z.string(),
+    plan: planSchema.nullable(),
     id: number,
     name: z.string(),
     summary: z.string(),
@@ -95,6 +101,8 @@ export const recordSchema = z.strictObject({
 export type Attempt = z.infer<typeof recordSchema>;
 export const stateSchema = z.strictObject({
     running: z.boolean(),
+    activePlan: planSchema.nullable(),
+    planningTokens: number.nullable(),
     model: z.string(),
     configured: z.boolean(),
     run: number,

@@ -1,11 +1,15 @@
+import { readFileSync } from 'node:fs';
+
 import { createServer } from 'vite';
 import { z } from 'zod';
 
-import { bestOf, configured, evaluate, experiment, model, proposal } from './agent.ts';
+import { bestOf, configured, evaluate, experiment, model, proposal, prepare } from './agent.ts';
 import { stepFile } from './cad.ts';
+import { checkLoad } from './environment.ts';
 import { drop, rig } from './fixtures.ts';
 import trial from './revision.json' with { type: 'json' };
-import { challenge } from './src/contract.ts';
+import { challenge, validatePlan, type Plan } from './src/challenge.ts';
+import { recordSchema, type Attempt } from './src/contract.ts';
 
 const port = z.coerce
     .number()
@@ -25,7 +29,7 @@ const low = structuredClone(revision.design);
 
 for (const joint of low.joints) if (joint.kind === 'revolute' && joint.motor) joint.motor.torque = 0.02;
 
-const records = [
+const records: Attempt[] = [
     evaluate(drop, 'Concave extrusion dropped from 1.1 m to check contact and settling.', 0),
     evaluate(rig(false), 'Unpowered control. Same mass, geometry and free hinges as the reference.', 1),
     evaluate(rig(), 'Four driven hinges on a foam deck. Manual physics check, excluded from model history.', 2),
@@ -35,9 +39,76 @@ const records = [
 
 let run = 0;
 
-let objective = challenge;
+// Optional local snapshots contain inputs only. Recompute all scores with this simulator.
+if (process.argv[2] === '--replay') {
+
+    const input = recordSchema.pick({ objective: true, plan: true, design: true, summary: true, iteration: true, run: true });
+
+    const saved = z.array(input).parse(JSON.parse(readFileSync(process.argv[3], 'utf8')));
+
+    for (const item of saved) {
+
+        if (!item.plan || !item.design) continue;
+
+        const plan = validatePlan(item.plan);
+
+        checkLoad(plan);
+
+        const replay = evaluate(item.design, item.summary, records.length, item.run, item.iteration, plan, item.objective);
+
+        records.push({ ...replay, model: 'Local replay' });
+        run = Math.max(run, item.run);
+    }
+}
+
+let objective = records.at(-1)?.objective ?? challenge;
 
 let active: AbortController | null = null;
+
+let activePlan: Plan | null = null;
+
+let planningTokens: number | null = null;
+
+async function start(objective: string, run: number, signal: AbortSignal) {
+
+    activePlan = null;
+    planningTokens = null;
+
+    const started = performance.now();
+
+    try {
+
+        const prepared = await prepare(objective, signal);
+
+        signal.throwIfAborted();
+        activePlan = prepared.plan;
+        planningTokens = prepared.tokens;
+        await experiment(objective, run, records, signal, activePlan);
+    } catch (error) {
+
+        const reason = error instanceof Error ? error.message : 'Unknown test planning failure';
+
+        records.push({
+            id: records.length,
+            objective,
+            plan: null,
+            iteration: 0,
+            run,
+            model,
+            name: 'Test planning',
+            summary: '',
+            metrics: null,
+            playback: null,
+            design: null,
+            tokens: planningTokens,
+            elapsed: performance.now() - started,
+            error: signal.aborted ? 'Stopped by user' : reason.replaceAll(process.env.OPENAI_API_KEY || '__unset__', '[redacted]').slice(0, 400),
+        });
+    } finally {
+
+        active = null;
+    }
+}
 
 const app = await createServer({
     server: { host, port, strictPort: true, cors: false },
@@ -68,9 +139,19 @@ const app = await createServer({
                                 .min(-1)
                                 .parse(url.searchParams.get('after') ?? -1);
 
-                            const best = bestOf(records.filter((a) => a.run > 0));
+                            const best = bestOf(records.filter((a) => a.run === run && run > 0));
 
-                            return json({ model, run, running: !!active, configured, objective, best: best?.id ?? null, records: records.slice(after + 1) });
+                            return json({
+                                model,
+                                run,
+                                activePlan,
+                                planningTokens,
+                                running: !!active,
+                                configured,
+                                objective,
+                                best: best?.id ?? null,
+                                records: records.slice(after + 1),
+                            });
                         }
 
                         if (req.method === 'GET' && url.pathname === '/step') {
@@ -115,10 +196,7 @@ const app = await createServer({
                         if (active) return json('An experiment is already running.', 409);
                         active = new AbortController();
                         objective = request.objective;
-                        void experiment(objective, ++run, records, active.signal).finally(() => {
-
-                            active = null;
-                        });
+                        void start(objective, ++run, active.signal);
                         json(run);
                     } catch (error) {
 
