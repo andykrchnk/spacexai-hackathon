@@ -1,10 +1,20 @@
-# Axial
+# TendonAI
 
-**How much material can you remove from a gear pair while keeping the same reduction ratio?** Axial is a 3D workspace for comparing mechanical designs. Its first study puts a 16-tooth pinion and a 32-tooth gear on a single plate.
+TendonAI is a mechanical design workspace for hardware teams. The goal is to help engineers test a requirement before investing in detailed CAD.
+
+> Design a rover that travels at least 5 metres in 10 seconds and climbs a 15° ramp without tipping over.
+
+In the proposed workflow, the engineer fixes the acceptance criteria first. Grok Build designs the assembly, a physics simulation measures its motion, and independent code decides whether it passes. If the rover tips, Grok gets the measurements and images for that attempt. It can revise the machine while the test stays fixed. [How the design loop would work](docs/GROK.md#planned-design-loop)
+
+## What you can try today
+
+This checkout demonstrates the design review step with a spur gear reducer. The browser tab still uses the former name, Axial. The three revisions are presets with scripted motion and a local chat response. The rover is an example requirement for the planned system.
+
+**How much of the gear profiles can we remove while keeping a 2:1 reduction?** The assembly pairs a 16-tooth pinion with a 32-tooth gear on a single plate.
 
 Switch between three designs, inspect individual parts and play the same ten seconds of motion. The final pair has **23.66% less combined gear profile area** than the solid pair. All three keep the same tooth counts and 2:1 reduction. [Reproduce the measurement](docs/EXPERIMENTS.md) directly from the geometry the viewport uses.
 
-![Axial showing the blue drive pinion and steel driven gear with six and eight cutouts respectively](docs/reducer.png)
+![TendonAI showing the blue drive pinion and steel driven gear with six and eight cutouts respectively](docs/reducer.png)
 
 ## Run the demo
 
@@ -18,8 +28,6 @@ pnpm --filter @repo/web dev
 Open the local URL printed by Vite in a WebGL-capable browser. Choose **Iteration 01** below the viewport, press **Play**, then compare **02** and **03**. No API key or model account is required.
 
 [One-minute walkthrough](docs/DEMO.md) · [Architecture](ARCHITECTURE.md) · [Grok Build and the design panel](docs/GROK.md)
-
-The goal is to let an engineer give an agent a design brief and inspect the evidence behind each revision. This prototype demonstrates the review step with three preset designs, scripted motion and a local chat response. Load testing and autonomous redesign remain future work.
 
 ## Contributing
 

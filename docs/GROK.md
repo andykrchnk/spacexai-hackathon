@@ -1,6 +1,17 @@
-# Grok and Axial
+# Grok and TendonAI
 
 **Grok Build can work on the repository. The web demo runs locally without Grok Bot.**
+
+## Planned design loop
+
+The intended runtime separates designing a machine from judging it. For the [rover example](../README.md), the engineer should be able to open a failed attempt and see which requirement it missed.
+
+1. Save the distance, time, slope and stability criteria outside the editable design folder. Keep them unchanged across attempts.
+2. Give headless Grok Build access to read and edit design files, including joints and motors. The proposed tool set excludes shell, web search and MCP access.
+3. Build the generated CAD in a network-isolated container and run a headless motion simulation with Rapier. Evaluate the measurements against the saved criteria independently of Grok.
+4. Link each verdict to the exact assembly, measurements and recording. On failure, return the evidence to Grok for a revision, with up to three attempts in total.
+
+This checkout contains the browser preview. It has no server running that loop. A motion test alone also leaves material strength unresolved.
 
 ## Review the design with Grok Build
 
@@ -15,5 +26,3 @@ The result can be checked against the [measurement table](EXPERIMENTS.md). This 
 ## What happens inside the app
 
 Type a request in **Design agent** and press Enter. The [panel](../apps/web/src/widgets/agent-panel/ui/AgentPanel.tsx) calls [sendPrompt](../apps/web/src/features/send-prompt/model/conversation.ts), which stores the message locally and returns a fixed reply after a 900 ms timer. It makes no model request and changes no parts. The [iteration descriptions](../apps/web/src/entities/simulation/model/playback.ts) come from the selected preset.
-
-A live design loop would need to generate a revision, run an independent engineering check and record the result that motivated the next change. This demo lets you inspect the revisions manually.

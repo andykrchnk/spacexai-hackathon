@@ -1,8 +1,10 @@
 # A one-minute design review
 
+Open with the question a mechanical engineer needs answered. “What changed, what did we measure, and is that enough to choose a design?” Then show the brief.
+
 > Design a lightweight 2:1 reducer on a single plate.
 
-This is the [brief displayed in the workspace](../apps/web/src/widgets/agent-panel/ui/AgentPanel.tsx). [Start Axial](../README.md#run-the-demo) and open the printed URL. The workspace opens on the final design. Use the iteration menu at the bottom right of the viewport to rewind.
+This is the [brief displayed in the workspace](../apps/web/src/widgets/agent-panel/ui/AgentPanel.tsx). [Start TendonAI](../README.md#run-the-demo) and open the printed URL. The workspace opens on the final design. Use the iteration menu at the bottom right of the viewport to rewind.
 
 ## 0–15 seconds · Establish the baseline
 
@@ -24,4 +26,4 @@ The wheel alone removes 21.29% of the original combined profile area. Cutting bo
 
 **Would you machine six more holes for the last 2.37 percentage points?** The next experiment would compare the two designs under the same torque. Playback prescribes the motion, so it cannot tell us whether either design survives that load.
 
-The three designs are presets. Sending another brief returns a [local preview message](GROK.md) and leaves the geometry unchanged.
+The brief gives no target mass or allowable stress, so the area comparison supports a tradeoff discussion without establishing a pass or fail. The three designs are presets. Sending another brief returns a [local preview message](GROK.md) and leaves the geometry unchanged.

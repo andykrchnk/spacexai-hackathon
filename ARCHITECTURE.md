@@ -1,4 +1,4 @@
-# How Axial renders a revision
+# How TendonAI renders a revision
 
 The [workspace](apps/web/src/pages/workspace/ui/Workspace.tsx) puts the assembly tree, 3D viewport, timeline and design panel around two local Zustand stores. One owns part visibility and selection. The other owns the active revision and playback clock.
 
@@ -15,4 +15,4 @@ Because both angles depend on the same clock, seeking to the same time restores 
 
 The [shared types](packages/types/src/index.ts) describe groups and components. The [local assembly](apps/web/src/entities/assembly/model/drive.ts) supplies the seven entries and their IDs. Clicking a part in the [tree](apps/web/src/widgets/assembly-tree/ui/AssemblyTree.tsx) or the scene selects the same ID. Hiding a selected part clears selection. Selecting a hidden part reveals it.
 
-Run `pnpm --filter @repo/web test` to check [visibility and selection](apps/web/src/entities/assembly/model/drive.test.ts) and [playback timing and resets](apps/web/src/entities/simulation/model/playback.test.ts). For the runtime limits of the design panel, see [Grok and Axial](docs/GROK.md).
+Run `pnpm --filter @repo/web test` to check [visibility and selection](apps/web/src/entities/assembly/model/drive.test.ts) and [playback timing and resets](apps/web/src/entities/simulation/model/playback.test.ts). For the runtime limits of the design panel, see [Grok and TendonAI](docs/GROK.md).
